@@ -1048,7 +1048,8 @@
         <ul>
           <li><b>Ký hiệu E/R:</b> Hình chữ nhật = Entity Set; Hình thoi = Relationship; Hình bầu dục = Attribute; Viền đôi = <b>Weak Entity</b> (khóa gồm khóa riêng + khóa chủ).</li>
           <li><b>ISA Hierarchy (3 cách chuyển bảng):</b> E/R style (nhiều bảng), Object-Oriented (tổ hợp mọi lớp con), Nulls style (1 bảng duy nhất).</li>
-          <li><b>Relational Algebra:</b> Selection (<code>σ</code> lọc dòng), Projection (<code>π</code> chọn cột), Cartesian Product (<code>R × S</code>: <code>|R| × |S|</code> dòng), Natural Join (<code>R ⋈ S</code>: tự khớp cột trùng tên).</li>
+          <li><b>Relational Algebra &amp; Datalog:</b> Selection (<code>σ</code> lọc dòng), Projection (<code>π</code> chọn cột), Cartesian Product (<code>R × S</code>: <code>|R| × |S|</code> dòng), Natural Join (<code>R ⋈ S</code>: tự khớp cột trùng tên). <b>Datalog:</b> <code>H(x,y) &lt;- S(x,y) AND x &gt; 2</code> lọc &amp; chiếu các tuple thỏa mãn.</li>
+          <li><b>Degree (Arity) vs Cardinality:</b> <b>Arity/Degree</b> = số cột; <b>Cardinality</b> = số dòng (tuples).</li>
         </ul>
       </div>
 
@@ -1077,7 +1078,7 @@
           <li><b>Foreign Key Policies:</b> Default (Reject/No Action), <code>ON DELETE CASCADE</code> (xóa dây chuyền), <code>ON DELETE SET NULL</code>.</li>
           <li><b>CHECK vs ASSERTION:</b> <code>CHECK</code> gắn vào cột/bảng (chỉ kiểm khi insert/update bảng đó); <code>ASSERTION</code> là ràng buộc cấp toàn Database.</li>
           <li><b>Views:</b> Virtual View không tốn đĩa, tính lại mỗi lần query; Materialized View lưu vật lý trên đĩa để đọc nhanh.</li>
-          <li><b>PSM &amp; Triggers:</b> Function có <code>RETURN</code> (gọi trong SQL); Procedure dùng <code>CALL/EXEC</code>. Trigger theo mô hình <b>ECA (Event – Condition – Action)</b>.</li>
+          <li><b>PSM, Cursor &amp; JDBC:</b> Function có <code>RETURN</code> (gọi trong SQL); Stored Procedure dùng <code>CALL/EXEC</code> (được sửa bảng &amp; dùng Transaction). Trigger theo mô hình <b>ECA (Event – Condition – Action)</b>.<br>• <b>Cursor 5 bước:</b> <code>DECLARE → OPEN → FETCH → CLOSE → DEALLOCATE</code>.<br>• <b>PSM Handler:</b> <code>DECLARE CONTINUE | EXIT HANDLER FOR condition stmt</code>.<br>• <b>JDBC:</b> Load Driver → <code>getConnection()</code> → <code>Statement</code> → <code>executeQuery()</code>.</li>
           <li><b>Privileges:</b> <code>GRANT ... WITH GRANT OPTION</code>; <code>REVOKE ... CASCADE</code> thu hồi dây chuyền vs <code>RESTRICT</code>.</li>
         </ul>
       </div>
@@ -1086,7 +1087,7 @@
         <h4>Ch.6: Transactions, Concurrency, XML &amp; ODL</h4>
         <ul>
           <li><b>ACID:</b> <b>A</b>tomicity (tất cả hoặc không gì), <b>C</b>onsistency, <b>I</b>solation (cô lập song song), <b>D</b>urability (bền vững sau COMMIT).</li>
-          <li><b>XML &amp; DTD:</b> <b>Well-formed</b> (đúng cú pháp thẻ đóng/mở, 1 root duy nhất) vs <b>Valid</b> (khớp DTD hoặc XML Schema).</li>
+          <li><b>XML &amp; DTD / Schema:</b> <b>Well-formed</b> (1 root duy nhất, thẻ đóng khớp/lồng đúng, phân biệt hoa-thường, attribute trong ngoặc kép, <code>&lt;?xml version="1.0"?&gt;</code>) vs <b>Valid</b> (khớp DTD hoặc XML Schema hỗ trợ kiểu <code>integer/float/complexType</code>).</li>
           <li><b>DTD Multiplicity:</b> <code>?</code> (0 hoặc 1), <code>*</code> (0 hoặc nhiều), <code>+</code> (1 hoặc nhiều).</li>
           <li><b>Object-Relational:</b> <code>CREATE TYPE StarType AS (...)</code> → <code>CREATE TABLE MovieStar OF StarType;</code>.</li>
         </ul>
