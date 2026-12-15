@@ -944,8 +944,11 @@
 
       <div id="feCard" class="fe-card">
         <div class="fe-meta">
-          <span id="feQNumBadge" class="q-badge">Câu 1 / 330</span>
-          <span id="feTopicBadge" class="topic-badge">Ch.1</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="feQNumBadge" class="q-badge">Câu 1 / 330</span>
+            <span id="feTopicBadge" class="topic-badge">Ch.1</span>
+          </div>
+          <button id="feFlagBtn" class="btn-flag-m" onclick="toggleFeFlag()" title="Đánh dấu sao câu hỏi">☆ Đánh dấu</button>
         </div>
 
         <div id="feQuestionText" class="q-text">Đang nạp câu hỏi...</div>
@@ -1355,6 +1358,13 @@
         topicEl.textContent = q.chapter_name || q.topic || "DBI202";
       }
 
+      const flagBtn = document.getElementById("feFlagBtn");
+      if (flagBtn) {
+        const isFlagged = feFlags.has(qKey);
+        flagBtn.classList.toggle("flagged", isFlagged);
+        flagBtn.textContent = isFlagged ? "⭐ Đã gắn sao" : "☆ Đánh dấu";
+      }
+
       const qTextEl = document.getElementById("feQuestionText");
       qTextEl.innerHTML = escapeHtml(q.question).replace(/\n/g, "<br>");
 
@@ -1503,6 +1513,26 @@
       }
 
       feAnswers[qKey] = [oIdx];
+      renderFeQuestion();
+      triggerAutoSyncPush();
+    }
+
+    function toggleFeFlag() {
+      if (feActiveBank.length === 0) return;
+      safeVibrate(20);
+      const q = feActiveBank[feQIdx];
+      const origIdx = (q && q.__origIdx !== undefined)
+        ? q.__origIdx
+        : (window.__feIdToOrigIdx && window.__feIdToOrigIdx.has(q.id) ? window.__feIdToOrigIdx.get(q.id) : feQIdx);
+      const qKey = feSubject + "_" + origIdx;
+
+      if (feFlags.has(qKey)) {
+        feFlags.delete(qKey);
+        showToast("Đã bỏ gắn sao câu này.");
+      } else {
+        feFlags.add(qKey);
+        showToast("⭐ Đã gắn sao ôn tập câu này!");
+      }
       renderFeQuestion();
       triggerAutoSyncPush();
     }
