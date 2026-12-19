@@ -887,8 +887,10 @@
       <span>AegisMobile</span>
       <span class="badge-pro">DBI202 MASTER</span>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <span id="mobileSyncBadge" style="font-size:11px; color:#22c55e; font-weight:600;">🟢 Sẵn sàng</span>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <button onclick="exportSyncCode()" title="Copy mã sao lưu" style="background:var(--card-bg); border:1px solid var(--card-border); color:var(--text-muted); padding:4px 7px; border-radius:8px; font-size:12px; cursor:pointer;">📋</button>
+      <button onclick="importSyncCode()" title="Nhập mã sao lưu" style="background:var(--card-bg); border:1px solid var(--card-border); color:var(--text-muted); padding:4px 7px; border-radius:8px; font-size:12px; cursor:pointer;">📥</button>
+      <span id="mobileSyncBadge" onclick="syncNow()" title="Bấm để đồng bộ Cloud ngay" style="font-size:11px; color:#22c55e; font-weight:600; cursor:pointer; padding:4px 8px; border-radius:12px; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.25);">🟢 Sync</span>
     </div>
   </header>
 
@@ -1503,6 +1505,7 @@
         if (isCorr) {
           feAnswers[qKey] = [oIdx];
           feFlags.add(qKey);
+          lastLocalEditTime = Date.now();
           showToast("⭐ Đã làm đúng! Tự động gỡ khỏi câu sai & gắn sao ôn tập.");
           triggerAutoSyncPush();
         } else {
@@ -1513,6 +1516,7 @@
       }
 
       feAnswers[qKey] = [oIdx];
+      lastLocalEditTime = Date.now();
       renderFeQuestion();
       triggerAutoSyncPush();
     }
@@ -1533,6 +1537,7 @@
         feFlags.add(qKey);
         showToast("⭐ Đã gắn sao ôn tập câu này!");
       }
+      lastLocalEditTime = Date.now();
       renderFeQuestion();
       triggerAutoSyncPush();
     }
@@ -1553,7 +1558,6 @@
 
     // Compact Cloud Sync (ansArr < 1KB)
     function getUnifiedSyncPayload() {
-      lastLocalEditTime = Date.now();
       const prefix = feSubject + "_";
       let maxIdx = feQIdx;
       Object.keys(feAnswers).forEach(k => {
@@ -1572,7 +1576,7 @@
       return {
         syncVersion: 4,
         client: 'AegisMobileDBI202',
-        timestamp: lastLocalEditTime,
+        timestamp: lastLocalEditTime || Date.now(),
         subject: feSubject,
         qIdx: feQIdx,
         ansArr: ansArr,
@@ -1674,16 +1678,76 @@
         }
       } catch(e) {}
       isSyncing = false;
-      if (!cloudData) return false;
 
       const localAnsCount = Object.keys(feAnswers || {}).length;
+      if (!cloudData) {
+        if (localAnsCount > 0 || feFlags.size > 0) {
+          await executeCloudPush();
+        }
+        return false;
+      }
+
       const cloudAnsCount = Array.isArray(cloudData.ansArr)
         ? cloudData.ansArr.filter(x => x !== null && x !== undefined).length
         : 0;
-      if (lastLocalEditTime === 0 || cloudData.timestamp > lastLocalEditTime || cloudAnsCount > localAnsCount) {
+
+      const isLocalEmpty = (localAnsCount === 0 && feFlags.size === 0);
+      const isCloudNewer = (cloudData.timestamp > lastLocalEditTime && cloudAnsCount >= localAnsCount);
+      const hasMoreAnswers = (cloudAnsCount > localAnsCount && cloudData.timestamp >= lastLocalEditTime);
+
+      if (isLocalEmpty || isCloudNewer || hasMoreAnswers) {
         return applyUnifiedSyncPayload(cloudData);
       }
+      if (localAnsCount > cloudAnsCount || lastLocalEditTime > cloudData.timestamp) {
+        await executeCloudPush();
+      }
       return false;
+    }
+
+    async function syncNow() {
+      safeVibrate(20);
+      setMobileSyncStatus("🔄 Đang đồng bộ...", "syncing");
+      const pulled = await executeCloudPull();
+      if (pulled) {
+        showToast("☁️ Đã kéo tiến trình mới nhất từ Cloud về!");
+        return;
+      }
+      const pushed = await executeCloudPush();
+      if (pushed) {
+        showToast("☁️ Đã đẩy tiến trình hiện tại lên Cloud!");
+      } else {
+        setMobileSyncStatus("⚠️ Lỗi mạng", "error");
+        showToast("❌ Không kết nối được Cloud. Hãy dùng nút 📋 / 📥 để sao lưu thủ công.");
+      }
+    }
+
+    function exportSyncCode() {
+      const code = JSON.stringify(getUnifiedSyncPayload());
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          showToast("📋 Đã copy mã sao lưu! Dán qua Zalo/Note rồi bấm 📥 ở điện thoại.");
+        }).catch(() => prompt("Copy toàn bộ mã sao lưu bên dưới:", code));
+      } else {
+        prompt("Copy toàn bộ mã sao lưu bên dưới:", code);
+      }
+    }
+
+    function importSyncCode() {
+      const raw = prompt("Dán mã sao lưu (JSON) vào đây:");
+      if (!raw || !raw.trim()) return;
+      try {
+        const parsed = JSON.parse(raw.trim());
+        if (!parsed || !Array.isArray(parsed.ansArr)) {
+          showToast("❌ Mã sao lưu không hợp lệ!");
+          return;
+        }
+        parsed.timestamp = Date.now();
+        applyUnifiedSyncPayload(parsed);
+        executeCloudPush();
+        showToast("📥 Đã khôi phục tiến trình thành công!");
+      } catch (e) {
+        showToast("❌ Lỗi đọc mã sao lưu (sai định dạng JSON).");
+      }
     }
 
     document.addEventListener("DOMContentLoaded", () => {
